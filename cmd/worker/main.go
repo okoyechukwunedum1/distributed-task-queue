@@ -33,7 +33,15 @@ func main() {
 	defer store.Close()
 
 	// Redis connection.
-	queue := internal.NewQueue(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	var queue *internal.Queue
+	if cfg.RedisURL != "" {
+		queue, err = internal.NewQueueFromURL(cfg.RedisURL)
+		if err != nil {
+			log.Fatalf("Failed to parse Redis URL: %v", err)
+		}
+	} else {
+		queue = internal.NewQueue(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	}
 	if err := queue.Ping(context.Background()); err != nil {
 		log.Fatalf("Failed to connect to Redis: %v", err)
 	}
@@ -68,7 +76,7 @@ func main() {
 	scheduler := internal.NewScheduler(queue, store)
 	go scheduler.Start(ctx)
 
-	// Render/Railway health check for worker (only if PORT is set).
+	// Railway/Render health check for worker (only if PORT is set).
 	go func() {
 		if port := os.Getenv("PORT"); port != "" {
 			http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {

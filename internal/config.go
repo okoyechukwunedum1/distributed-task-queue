@@ -16,6 +16,7 @@ type Config struct {
 	DBUser      string
 	DBPassword  string
 	DBName      string
+	RedisURL    string
 	RedisAddr   string
 	RedisPass   string
 	RedisDB     int
@@ -35,12 +36,23 @@ func LoadConfig() (*Config, error) {
 		DBUser:      getEnv("DB_USER", "postgres"),
 		DBPassword:  getEnv("DB_PASSWORD", "postgres"),
 		DBName:      getEnv("DB_NAME", "taskqueue"),
+		RedisURL:    getRedisURL(),
 		RedisAddr:   getRedisAddr(),
 		RedisPass:   getRedisPass(),
 		RedisDB:     getEnvAsInt("REDIS_DB", 0),
 		WorkerCount: getEnvAsInt("WORKER_COUNT", 3),
 		MaxRetries:  getEnvAsInt("MAX_RETRIES", 3),
 	}, nil
+}
+
+// getRedisURL checks for full Redis URL (Railway format).
+func getRedisURL() string {
+	for _, key := range []string{"REDIS_URL", "REDIS_PRIVATE_URL", "REDIS_PUBLIC_URL"} {
+		if v := os.Getenv(key); v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // getRedisAddr checks multiple env var names for Railway compatibility.

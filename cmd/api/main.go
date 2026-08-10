@@ -33,8 +33,16 @@ func main() {
 	}
 	defer store.Close()
 
-	// Connect to Redis.
-	queue := internal.NewQueue(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	// Redis connection.
+	var queue *internal.Queue
+	if cfg.RedisURL != "" {
+		queue, err = internal.NewQueueFromURL(cfg.RedisURL)
+		if err != nil {
+			log.Fatalf("Failed to parse Redis URL: %v", err)
+		}
+	} else {
+		queue = internal.NewQueue(cfg.RedisAddr, cfg.RedisPass, cfg.RedisDB)
+	}
 	if err := queue.Ping(context.Background()); err != nil {
 		log.Fatalf("Failed to connect to Redis: %v", err)
 	}

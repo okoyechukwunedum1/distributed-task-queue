@@ -20,7 +20,7 @@ type Queue struct {
 	client *redis.Client
 }
 
-// NewQueue creates a Redis client.
+// NewQueue creates a Redis client from individual parts.
 func NewQueue(addr, password string, db int) *Queue {
 	rdb := redis.NewClient(&redis.Options{
 		Addr:     addr,
@@ -28,6 +28,16 @@ func NewQueue(addr, password string, db int) *Queue {
 		DB:       db,
 	})
 	return &Queue{client: rdb}
+}
+
+// NewQueueFromURL creates a Redis client from a Redis URL (Railway format).
+func NewQueueFromURL(url string) (*Queue, error) {
+	opts, err := redis.ParseURL(url)
+	if err != nil {
+		return nil, fmt.Errorf("parse redis url: %w", err)
+	}
+	rdb := redis.NewClient(opts)
+	return &Queue{client: rdb}, nil
 }
 
 // Ping verifies Redis connectivity.
