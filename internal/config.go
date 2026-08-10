@@ -10,6 +10,7 @@ import (
 // Config holds all application settings loaded from environment variables.
 type Config struct {
 	Port        string
+	DatabaseURL string
 	DBHost      string
 	DBPort      string
 	DBUser      string
@@ -24,22 +25,49 @@ type Config struct {
 
 // LoadConfig reads .env file (if present) and environment variables.
 func LoadConfig() (*Config, error) {
-	// Attempt to load .env file; ignore error if it doesn't exist.
 	_ = godotenv.Load()
 
 	return &Config{
 		Port:        getEnv("PORT", "8080"),
+		DatabaseURL: getEnv("DATABASE_URL", ""),
 		DBHost:      getEnv("DB_HOST", "localhost"),
 		DBPort:      getEnv("DB_PORT", "5432"),
 		DBUser:      getEnv("DB_USER", "postgres"),
 		DBPassword:  getEnv("DB_PASSWORD", "postgres"),
 		DBName:      getEnv("DB_NAME", "taskqueue"),
-		RedisAddr:   getEnv("REDIS_ADDR", "localhost:6379"),
-		RedisPass:   getEnv("REDIS_PASSWORD", ""),
+		RedisAddr:   getRedisAddr(),
+		RedisPass:   getRedisPass(),
 		RedisDB:     getEnvAsInt("REDIS_DB", 0),
 		WorkerCount: getEnvAsInt("WORKER_COUNT", 3),
 		MaxRetries:  getEnvAsInt("MAX_RETRIES", 3),
 	}, nil
+}
+
+// getRedisAddr checks multiple env var names for Railway compatibility.
+func getRedisAddr() string {
+	if v := os.Getenv("REDIS_ADDR"); v != "" {
+		return v
+	}
+	host := os.Getenv("REDISHOST")
+	port := os.Getenv("REDISPORT")
+	if host != "" && port != "" {
+		return host + ":" + port
+	}
+	if host != "" {
+		return host + ":6379"
+	}
+	return "localhost:6379"
+}
+
+// getRedisPass checks multiple env var names for Railway compatibility.
+func getRedisPass() string {
+	if v := os.Getenv("REDIS_PASSWORD"); v != "" {
+		return v
+	}
+	if v := os.Getenv("REDISPASSWORD"); v != "" {
+		return v
+	}
+	return ""
 }
 
 // getEnv returns the environment value or a default.

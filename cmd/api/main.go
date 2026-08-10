@@ -19,9 +19,12 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	// Build Postgres connection string.
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName)
+	// Use DATABASE_URL if provided (Railway), otherwise build from parts.
+	connStr := cfg.DatabaseURL
+	if connStr == "" {
+		connStr = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+			cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName)
+	}
 
 	// Connect to Postgres.
 	store, err := internal.NewStore(connStr)
@@ -51,7 +54,7 @@ func main() {
 
 	// Start server in a goroutine so we can listen for shutdown signals.
 	go func() {
-		log.Printf("API server starting on http://localhost:%s", cfg.Port)
+		log.Printf("API server starting on port %s", cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("Server error: %v", err)
 		}

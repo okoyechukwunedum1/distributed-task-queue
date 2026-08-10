@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -18,9 +19,12 @@ func main() {
 		log.Fatalf("Failed to load config: %v", err)
 	}
 
-	// Postgres connection.
-	connStr := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
-		cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName)
+	// Use DATABASE_URL if provided (Railway), otherwise build from parts.
+	connStr := cfg.DatabaseURL
+	if connStr == "" {
+		connStr = fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=disable",
+			cfg.DBHost, cfg.DBPort, cfg.DBUser, cfg.DBPassword, cfg.DBName)
+	}
 
 	store, err := internal.NewStore(connStr)
 	if err != nil {
@@ -41,21 +45,19 @@ func main() {
 	// Register example task processors.
 	pool.RegisterProcessor("email", func(ctx context.Context, task *internal.Task) error {
 		log.Printf("[Processor] Sending email to: %v", task.Payload["to"])
-		time.Sleep(2 * time.Second) // simulate work
+		time.Sleep(2 * time.Second)
 		return nil
 	})
 
 	pool.RegisterProcessor("image_processing", func(ctx context.Context, task *internal.Task) error {
 		log.Printf("[Processor] Processing image: %v", task.Payload["url"])
-		time.Sleep(3 * time.Second) // simulate work
-		// Simulate random failure for demonstration:
-		// if rand.Intn(4) == 0 { return fmt.Errorf("image corrupt") }
+		time.Sleep(3 * time.Second)
 		return nil
 	})
 
 	pool.RegisterProcessor("data_export", func(ctx context.Context, task *internal.Task) error {
 		log.Printf("[Processor] Exporting data for user: %v", task.Payload["user_id"])
-		time.Sleep(4 * time.Second) // simulate work
+		time.Sleep(4 * time.Second)
 		return nil
 	})
 
@@ -65,6 +67,20 @@ func main() {
 
 	scheduler := internal.NewScheduler(queue, store)
 	go scheduler.Start(ctx)
+
+	// Render/Railway health check for worker (only if PORT is set).
+	go func() {
+		if port := os.Getenv("PORT"); port != "" {
+			http.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusOK)
+				w.Write([]byte("ok"))
+			})
+			log.Printf("Health check server starting on :%s", port)
+			if err := http.ListenAndServe(":"+port, nil); err != nil {
+				log.Printf("Health server error: %v", err)
+			}
+		}
+	}()
 
 	// Wait for shutdown signal.
 	quit := make(chan os.Signal, 1)
