@@ -10,6 +10,9 @@ RUN apk add --no-cache git
 COPY go.mod go.sum ./
 RUN go mod download
 
+# Cache buster - change this number to force a rebuild
+ARG CACHEBUST=2
+
 # Copy the entire project.
 COPY . .
 
