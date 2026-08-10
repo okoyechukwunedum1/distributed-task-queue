@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Queue Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app">
+        <header class="topbar">
+            <div class="brand">
+                <div class="logo"></div>
+                <div>
+                    <h1>Task Queue</h1>
+                    <span class="subtitle">Distributed Queue Monitor</span>
+                </div>
+            </div>
+            <div class="live-indicator">
+                <span class="dot"></span>
+                Live
+            </div>
+        </header>
+
+        <main class="content">
+            <section class="stats">
+                <div class="stat-box" data-status="pending">
+                    <span class="stat-label">Pending</span>
+                    <span class="stat-value" id="stat-pending">0</span>
+                </div>
+                <div class="stat-box" data-status="processing">
+                    <span class="stat-label">Processing</span>
+                    <span class="stat-value" id="stat-processing">0</span>
+                </div>
+                <div class="stat-box" data-status="completed">
+                    <span class="stat-label">Completed</span>
+                    <span class="stat-value" id="stat-completed">0</span>
+                </div>
+                <div class="stat-box" data-status="failed">
+                    <span class="stat-label">Failed</span>
+                    <span class="stat-value" id="stat-failed">0</span>
+                </div>
+                <div class="stat-box" data-status="dead">
+                    <span class="stat-label">Dead Letter</span>
+                    <span class="stat-value" id="stat-dead_letter">0</span>
+                </div>
+                <div class="stat-box" data-status="queue">
+                    <span class="stat-label">Queue Length</span>
+                    <span class="stat-value" id="stat-queue">0</span>
+                </div>
+            </section>
+
+            <section class="panel create-panel">
+                <h2>New Task</h2>
+                <form id="task-form" class="task-form">
+                    <div class="form-group">
+                        <label for="task-type">Task Type</label>
+                        <select id="task-type" required>
+                            <option value="" disabled selected>Choose a task...</option>
+                            <option value="email">Send Email</option>
+                            <option value="image_processing">Process Image</option>
+                            <option value="data_export">Export Data</option>
+                            <option value="unknown">Unknown (triggers failure)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="task-delay">Delay (seconds)</label>
+                        <input type="number" id="task-delay" min="0" value="0" placeholder="0">
+                    </div>
+
+                    <button type="submit" class="btn-primary">Enqueue Task</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <h2>Recent Tasks</h2>
+                    <span class="refresh-note">Refreshes every 3s</span>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Retries</th>
+                                <th>Created</th>
+                                <th>Message</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasks-body">
+                            <tr>
+                                <td colspan="6" class="empty-state">Loading tasks...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
